@@ -16,12 +16,11 @@ const Pages = (() => {
     APP.on('g-test', () => { location.hash = 'level'; });
   }
   const wrap = (dark, body) => dark ? `<div class="hero"><div class="in">${body}</div></div>` : `<div class="low"><div class="in">${body}</div></div>`;
-  const CREDITS = '<footer>The three full lessons are adapted for personal study from “Logical Chess: Move by Move” by Irving Chernev. Computer opponent: <a href="https://github.com/nmrugg/stockfish.js">Stockfish.js</a>, free software under the <a href="stockfish-license.txt">GPL</a>. Moves and marks checked with Stockfish. The move-by-move notes on the 33 games are written for this site. 3D by <a href="https://threejs.org">three.js</a>. Piece drawings by Colin M. L. Burnett. The players at the table are cartoons; nobody shown here has endorsed this site.</footer>';
   const PAGE = {
     home() {
       const { esc, save: S } = APP, nx = nextUp() || ['basics-1', 'How the pieces move', 'Beginner course'], g = LEVELS.find(l => l[0] === S.group);
       return `<div class="salon"><div class="words"><h1 aria-label="Logical Chess"><span>Log<span class="pawn"></span>cal</span> <span>Chess</span></h1><p>Carlsen against Nakamura, a real game from 18 December 2022. Move a piece for either player, or drag to walk around the table.</p><button class="go" id="go-on" data-go="${nx[0]}">${S.days.all ? 'Keep going' : 'Start here'}<small>${esc(nx[1])}</small></button></div>${Table.html()}</div>
-      <div class="colophon"><div class="in"><p>Your level: ${g ? g[1].replace('I’m new, or below', 'new, or below') : 'not set'}. <button class="plain" id="relevel">Change my level</button></p>${CREDITS}</div></div>`;
+      <div class="colophon"><div class="in"><p>Your level: ${g ? g[1].replace('I’m new, or below', 'new, or below') : 'not set'}. <button class="plain" id="relevel">Change my level</button></p></div></div>`;
     },
     learn: () => Scenes.knight(),
     traps: () => Scenes.web(),
@@ -53,7 +52,7 @@ const Pages = (() => {
     return `<div class="rank"><img src="${PIECES['w' + R[i][2]]}" alt=""><div><h3>${R[i][0]}</h3><div class="meter"><i style="width:${pct}%"></i></div><p>${up ? `${up[1] - n} points to ${up[0]}` : 'The highest rank'}</p>${S.days.all ? `<p>${st > 1 ? `${st} days played in this streak. ` : 'Your streak has started. '}Up to two days off never break it.</p>` : ''}</div></div>`;
   }
   function page(name) {
-    const { app } = APP; app.innerHTML = PAGE[name]() + (name === 'masters' ? `<div class="low end"><div class="in">${CREDITS}</div></div>` : '');
+    const { app } = APP; app.innerHTML = PAGE[name]();
     app.querySelectorAll('[data-i]').forEach(e => { const l = LESSONS[e.dataset.i]; mini(e, l.side, APP.gameAt(l, l.cover), ...l.coverMarks); });
     const near = new IntersectionObserver(L => L.forEach(x => { if (!x.isIntersecting) return; near.unobserve(x.target); const b = BOOK[x.target.dataset.m - 1]; mini(x.target, b.side, APP.gameAt(b, MASTER['game-' + b.n][0]), '', ''); }), { rootMargin: '500px' }); app.querySelectorAll('[data-m]').forEach(e => near.observe(e));
     app.querySelectorAll('[data-t]').forEach(e => { const t = TRAPS[e.dataset.t]; mini(e, t.b ? 'b' : 'w', lineGame(t.card[0]), t.card[1], t.card[2]); });
