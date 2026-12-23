@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en" data-skin="green"><head><meta charset="utf-8">
+<title>Logical chess lessons</title>
+<meta name="description" content="Interactive chess lessons for beginners to club players. A beginner course on a knight board with eight lessons, five opening traps in a spider web, a 3D antique book of 33 master games with three full lessons where you choose the moves and say why, full games against Stockfish shown as a sand monster that ages through 12 levels from 400 Elo to full strength, a blunder game, idea cards, ranks and a notebook to download. The home page is a 3D table where Carlsen and Nakamura sit at a famous position and their moves open the sections. Vintage brown and beige look.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="fonts/eb-garamond-latin-400-normal.woff2">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="fonts/cormorant-garamond-latin-700-normal.woff2">
+<link rel="stylesheet" href="style.css?v=2099d45f">
+<script>try{if(localStorage.getItem("logical-chess-skin")==="brown")document.documentElement.dataset.skin="brown"}catch(e){}</script>
+<script defer src="site.js?v=85b93f40"></script>
+<meta name="theme-color" content="#12281e">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='6' fill='%2312281e'/%3E%3Cpath transform='translate(10 0)' fill='%23f8efd6' d='M10 3a6.500 6.500 0 0 1 4.300 11.400L16 16v2h-2.700c.3 6 1.700 9 4.200 13.500L19 33v4H1v-4l1.500-1.500C5 27 6.400 24 6.700 18H4v-2l1.700-1.600A6.500 6.500 0 0 1 10 3z'/%3E%3C/svg%3E">
+</head><body>
+<header id="top"><button id="goback" hidden aria-label="Back to the page before"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M24 7 11 20l13 13M11 20h21"/></svg><span>Back</span></button><a id="brand" href="#home" aria-label="Logical chess lessons">Log<span class="pawn"></span>cal Chess</a><nav id="tabs" aria-label="Main">
+<a href="#home" data-tab="home"><img data-p="bk" alt=""><span>Home</span></a>
+<a href="#learn" data-tab="learn"><img data-p="bp" alt=""><span>Basics</span></a>
+<a href="#traps" data-tab="traps"><img data-p="bn" alt=""><span>Traps</span></a>
+<a href="#masters" data-tab="masters"><img data-p="bq" alt=""><span>Masters</span></a>
+<a href="#play" data-tab="play"><img data-p="br" alt=""><span>Play</span></a>
+<a href="#me" data-tab="me"><img data-p="bb" alt=""><span>Progress</span></a>
+</nav><span id="score"></span><span class="snd"><button id="sfx" aria-label="Sounds"><svg viewBox="0 0 48 48" aria-hidden="true"><path class="f" d="M5 21c0-1.6 1-2.6 2.6-2.6C17 18 26 14 33.500 7.500v33C26 34 17 30 7.600 29.600 6 29.600 5 28.600 5 27z"/><path d="M33.500 7.500c4.200 2.600 4.200 30.400 0 33M12 30l2.600 9.400h5L17.800 31M10 18.400v11.200"/><path class="w" d="M41 17.500c2.600 3.600 2.600 9.400 0 13"/></svg></button><button id="music" aria-label="Music"><svg viewBox="0 0 48 48" aria-hidden="true"><path class="f" d="M20 27C10 25 5 18 4 6c8 6.500 17 3 25-1.500 1 9-1.500 17-6 22z"/><path d="M4 6c6 1 14 9 18 21M29 4.500c-5 5-6 14-7 22M22 27c1 3 5 4 8 3.500M9 44h32M12 44v-8h26v8M16 40h18"/><ellipse class="f" cx="30" cy="32.500" rx="11" ry="3"/><path class="w" d="M37 21v-9l7-2v8"/><circle class="w n" cx="35" cy="21.500" r="2"/><circle class="w n" cx="42" cy="18.500" r="2"/></svg></button></span></header>
+<main id="app"><p class="wait">Setting up the board…</p></main>
+<script>"serviceWorker" in navigator&&addEventListener("load",()=>setTimeout(()=>navigator.serviceWorker.register("sw.js").catch(()=>{}),2500))</script>
+</body></html>
