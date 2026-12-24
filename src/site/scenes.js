@@ -38,7 +38,7 @@ const Scenes = (() => {
 
   /* Play: the serpent's age is the strength of Stockfish */
   const NAMES = { 400: 'Just learning', 600: 'Beginner', 800: 'Casual', 1000: 'Improving', 1200: 'Steady', 1400: 'Club newcomer', 1600: 'Club player', 1800: 'Strong club', 2000: 'Expert', 2200: 'Master', 2500: 'Grandmaster', 3000: 'Full strength' };
-  const beast = D => { const S = APP.save, E = Engine.LEVELS, a = (k, v) => `aria-pressed="${D[k] === v}"`; return `<div class="den"><div class="den3d" id="den"></div><div class="omen"><h1>Play Stockfish</h1><div id="omen" aria-live="polite"></div></div>
+  const beast = D => { const S = APP.save, E = Engine.LEVELS, a = (k, v) => `aria-pressed="${D[k] === v}"`; return `<div class="den"><div class="den3d" id="den"><p class="setting">The serpent is coming to the table…</p></div><div class="omen"><h1>Play Stockfish</h1><div id="omen" aria-live="polite"></div></div>
     <div class="ages" role="group" aria-label="Age of the serpent"><span class="agecap">Older</span><div class="agebar"><input type="range" id="age" min="0" max="11" step="0.01" aria-label="Strength of Stockfish" aria-orientation="vertical"><div class="ticks">${E.map((e, i) => `<button id="e${e}" data-e="${i}" style="--p:${i / 11}" ${a('elo', e)}>${e >= 3000 ? 'Full' : e}</button>`).join('')}</div></div><span class="agecap">Younger</span></div>
     <div class="duel">${S.game ? '<button class="go" id="resume">Carry on with your game</button>' : ''}<button class="${S.game ? '' : 'go'}" id="start">${S.game ? 'Start a new game' : 'Face it'}</button><div class="seg3">${[['w', 'White'], ['b', 'Black'], ['r', 'Either']].map(([v, t]) => `<button id="s-${v}" data-side="${v}" ${a('side', v)}>${t}</button>`).join('')}</div><label class="tick"><input type="checkbox" id="warn" ${D.warn ? 'checked' : ''}><span>Warn me before a big blunder</span></label></div></div>`; };
   function mountBeast(D, start) {
@@ -48,7 +48,8 @@ const Scenes = (() => {
     r.oninput = () => put(+r.value); r.onchange = () => snap(+r.value); r.onkeydown = e => { const d = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1, Home: -99, End: 99 }[e.key]; if (d) { e.preventDefault(); snap(+r.value + d); } }; T.forEach((t, i) => t.onclick = () => snap(i)); snap(E.indexOf(D.elo));
     document.querySelectorAll('[data-side]').forEach(b => b.onclick = () => { D.side = b.dataset.side; document.querySelectorAll('[data-side]').forEach(x => x.setAttribute('aria-pressed', x === b)); });
     document.getElementById('start').onclick = () => { if (off) return; off = true; D.warn = document.getElementById('warn').checked; if (!W || still()) return start(); W.roar(); Sound.play('roar'); const h = location.hash; setTimeout(() => { if (location.hash === h) start(); }, 850); };
-    Serpent.mount(document.getElementById('den'), +r.value).then(w => { W = w; if (w) w.set(+r.value); }).catch(e => console.warn(e));
+    const den = document.getElementById('den'), flat = () => { W = null; if (den.isConnected) den.innerHTML = `<img class="denflat" src="${PIECES.bn}" alt="">`; };
+    Serpent.mount(den, +r.value).then(w => { W = w; if (w) { w.scene.lost = flat; w.set(+r.value); } }).catch(e => { console.warn(e); Stage.close(); flat(); });
   }
   return { knight, mountKnight, web, mountWeb, beast, mountBeast };
 })();

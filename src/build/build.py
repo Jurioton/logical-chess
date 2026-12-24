@@ -8,8 +8,17 @@ rd = lambda f: open(f'{src}/{f}', encoding='utf8').read()
 def esbuild(text, loader): return subprocess.run([esb, f'--loader={loader}', '--minify', '--legal-comments=inline', '--target=es2020' if loader == 'js' else '--target=chrome100,safari15,firefox100', '--charset=utf8'], input=text, text=True, capture_output=True, check=True).stdout
 def wr(f, t): open(f'{out}/{f}', 'w', encoding='utf8').write(t); return hashlib.sha256(t.encode()).hexdigest()[:8]
 html = rd('index.html'); names = re.findall(r'<script src="([^"]+)"></script>\n?', html)
-V = {'site.js': wr('site.js', esbuild('\n;'.join(rd(n) for n in names), 'js')), 'ideas.js': wr('ideas.js', esbuild(rd('ideas.js'), 'js'))}
+# three-entry.js lists the parts of three.js that go into the site: stop here if the sources use one that is not listed.
+missing = {k for n in names for k in re.findall(r'\b(?:T|THREE)\.([A-Z][A-Za-z0-9]*[a-z][A-Za-z0-9]*)', rd(n))} - set(re.findall(r'\w+', open(f'{here}/three-entry.js').read()))
+if missing: sys.exit(f'three-entry.js lacks {sorted(missing)}')
 subprocess.run([esb, f'{here}/three-entry.js', '--bundle', '--minify', '--format=iife', '--legal-comments=inline', f'--alias:three={three}', f'--outfile={out}/three.js', '--log-level=error', '--target=es2020'], check=True)
+# Every file is asked for by its version, so a browser never mixes an old file with a new one.
+tag = lambda f: f"{f}?v={hashlib.sha256(open(f'{out}/{f}', 'rb').read()).hexdigest()[:8]}"
+wr('ideas.js', esbuild(rd('ideas.js'), 'js')); js = '\n;'.join(rd(n) for n in names)
+for f in ['three.js', 'ideas.js']:
+    if js.count(f"s.src = '{f}'") != 1: sys.exit(f'no single place loads {f}')
+    js = js.replace(f"s.src = '{f}'", f"s.src = '{tag(f)}'")
+V = {'site.js': wr('site.js', esbuild(js, 'js'))}
 for f in ['stockfish.js', 'stockfish-license.txt']: shutil.copy(f'{src}/{f}', f'{out}/{f}')
 css = rd('style.css')
 gf = re.search(r'<link rel="stylesheet" href="https://fonts[^>]+>\n', html).group(0)
@@ -28,7 +37,7 @@ html = re.sub(r'(<script src="[^"]+"></script>\n?)+', '', html).replace('href="s
 # The script is asked for early but runs after the page is read. The 3D part comes after it, so the words appear first.
 html = html.replace('</head>', f'<script defer src="site.js?v={V["site.js"]}"></script>\n</head>')
 if fonts:
-    files = ['./', f'style.css?v={V["style.css"]}', f'site.js?v={V["site.js"]}', 'three.js', 'ideas.js', 'stockfish.js'] + sorted('fonts/' + f for f in os.listdir(f'{out}/fonts'))
+    files = ['./', f'style.css?v={V["style.css"]}', f'site.js?v={V["site.js"]}', tag('three.js'), tag('ideas.js'), 'stockfish.js'] + sorted('fonts/' + f for f in os.listdir(f'{out}/fonts'))
     ver = hashlib.sha256(''.join(open(f'{out}/{f}', 'rb').read().hex() for f in ['style.css', 'site.js', 'three.js', 'ideas.js', 'stockfish.js']).encode()).hexdigest()[:10]
     wr('sw.js', '''// Keeps a copy of the site in the browser, so it opens at once and works without internet.
 const NAME = 'logical-chess-%s', FILES = %r;

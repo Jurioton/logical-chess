@@ -10,21 +10,24 @@ const Stage = (() => {
     R.debug.checkShaderErrors = false; R.shadowMap.enabled = true; R.shadowMap.type = T.PCFSoftShadowMap; R.shadowMap.autoUpdate = false; R.toneMapping = T.ACESFilmicToneMapping; R.toneMappingExposure = 1.15;
     cv.addEventListener('webglcontextlost', e => { e.preventDefault(); const c = cur; close(); R = null; if (c && c.lost) c.lost(); }); return R;
   }
+  // The canvas still holds the last picture of the page before, so it stays hidden until the new scene has drawn its first one.
   // open(host, {fov, idle}) -> a scene with its own clock. tick(dt, t) returns true while something moves quickly.
   async function open(host, o = {}) {
-    opening = true; try { await load(); } catch (e) { opening = false; throw e; } if (!host.isConnected) { opening = false; return null; } close(); const T = THREE, r = renderer(); host.prepend(cv); cv.onpointerdown = cv.onpointermove = cv.onpointerup = cv.onpointercancel = null; cv.style.cursor = ''; cv.removeAttribute('tabindex');
+    opening = true; try { await load(); } catch (e) { opening = false; throw e; } if (!host.isConnected) { opening = false; return null; } close(); opening = true; const T = THREE, r = renderer(); cv.style.visibility = 'hidden'; host.prepend(cv); cv.onpointerdown = cv.onpointermove = cv.onpointerup = cv.onpointercancel = null; cv.style.cursor = ''; cv.removeAttribute('tabindex');
     const S = new T.Scene(), C = new T.PerspectiveCamera(o.fov || 30, 1, .05, 120), tweens = []; let raf = 0, wait = 0, last = 0, seen = true, dead = false, slow = 0, count = 0, t = 0, scale = quality, beat = 1 / 60, lazy = false, hold = false;
     const c = cur = { T, S, C, R: r, cv, host, w: 0, h: 0, idle: o.idle || 0, shade: true, tick: null, size: null, lost: null, garbage: [],
       ask() { if (!raf && !dead && seen && !hold) { clearTimeout(wait); wait = 0; raf = requestAnimationFrame(frame); } },
       tween(ms, f, e = ease) { return new Promise(ok => { tweens.push({ ms: still() || c.rush ? 1 : ms, f, e, ok, at: 0 }); c.ask(); }); }, get busy() { return tweens.length > 0; }, get dead() { return dead; },
       skip() { c.rush = true; tweens.forEach(q => { q.ms = 1; }); },
-      end() { if (dead) return; dead = true; ro.disconnect(); io.disconnect(); cancelAnimationFrame(raf); clearTimeout(wait); const done = new Set(); const drop = x => { if (x && !done.has(x)) { done.add(x); x.dispose && x.dispose(); } }; S.traverse(q => { drop(q.geometry); (Array.isArray(q.material) ? q.material : [q.material]).forEach(m => { if (m) { ['map', 'bumpMap', 'alphaMap'].forEach(k => drop(m[k])); drop(m); } }); if (q.isInstancedMesh) q.dispose(); if (q.shadow && q.shadow.map) { q.shadow.map.dispose(); q.shadow.map = null; } }); c.garbage.forEach(drop); r.renderLists.dispose(); if (cv.parentNode === host) cv.remove(); if (cur === c) cur = null; } };
-    function frame(now) {
+      end() { if (dead) return; dead = true; ro.disconnect(); io.disconnect(); cancelAnimationFrame(raf); clearTimeout(wait); /* materials are only forgotten, not disposed, so their compiled programs stay ready for the next visit */ const done = new Set(); const drop = x => { if (x && !done.has(x)) { done.add(x); x.dispose && x.dispose(); } }; S.traverse(q => { drop(q.geometry); (Array.isArray(q.material) ? q.material : [q.material]).forEach(m => { if (m) { ['map', 'bumpMap', 'alphaMap'].forEach(k => drop(m[k])); } }); if (q.isInstancedMesh) q.dispose(); if (q.shadow && q.shadow.map) { q.shadow.map.dispose(); q.shadow.map = null; } }); c.garbage.forEach(drop); r.renderLists.dispose(); if (cv.parentNode === host) cv.remove(); if (cur === c) { cur = null; opening = false; } } };
+    // If a scene fails, it is taken away and the page shows its flat version instead of a frozen picture.
+    function frame(now) { try { draw(now); } catch (e) { console.warn(e); c.end(); if (c.lost) c.lost(); } }
+    function draw(now) {
       raf = 0; if (dead) return; if (!host.isConnected) return c.end(); const gap = now - last, raw = last && gap < 200 ? Math.min(.05, gap / 1000) : beat; last = now; beat += (raw - beat) * .2; const dt = Math.abs(raw - beat) < .006 ? beat : raw; t += dt; // small jitters of the clock are evened out
       for (const q of tweens.slice()) { q.at += dt * 1000; const u = Math.min(1, q.at / q.ms); q.f(q.e(u), u); if (u >= 1) { tweens.splice(tweens.indexOf(q), 1); q.ok(); } }
       const busy = (c.tick && c.tick(dt, t)) || tweens.length > 0, fast = busy || !!c.idle && !lazy && !still(); if (dead) return;
       if (fast) { if (gap < 200) { slow += gap; if (++count === 24) { if (slow / 24 > 21) { if (quality > .5) quality *= .85; else if (!busy) lazy = true; } slow = count = 0; } } if (scale !== quality) fit(quality, 1); } else if (!c.idle && scale !== 1) fit(1, 1);
-      if (c.shade || tweens.length) { r.shadowMap.needsUpdate = true; c.shade = false; } r.render(S, C); if (c.shown) { const f = c.shown; c.shown = null; f(); }
+      if (c.shade || tweens.length) { r.shadowMap.needsUpdate = true; c.shade = false; } r.render(S, C); if (!c.drawn) { c.drawn = true; opening = false; cv.style.visibility = ''; host.classList.add('drawn'); } if (c.shown) { const f = c.shown; c.shown = null; f(); }
       if (fast) c.ask();
       else { slow = count = 0; last = now; if (c.idle && !still()) wait = setTimeout(() => { wait = 0; if (!document.hidden) c.ask(); else c.idleLater(); }, 1000 / c.idle - 6); }
     }
@@ -35,7 +38,7 @@ const Stage = (() => {
     const ro = new ResizeObserver(() => fit()), io = new IntersectionObserver(e => { seen = e[e.length - 1].isIntersecting; if (seen) c.ask(); else { cancelAnimationFrame(raf); raf = 0; clearTimeout(wait); } }); c.fit = fit;
     // The graphics card prepares its programs in the background, so the page stays free. Resolves when all are ready.
     c.warm = () => new Promise(ok => { let left; try { left = [...r.compile(S, C)]; } catch { return ok(); } const end = performance.now() + 5000, look = () => { if (dead) return ok(); left = left.filter(m => { const p = r.properties.get(m).currentProgram; return p && !p.isReady(); }); left.length && performance.now() < end ? setTimeout(look, 12) : ok(); }; look(); });
-    c.start = () => { opening = false; hold = true; ro.observe(host); io.observe(host); fit(); setTimeout(() => c.warm().then(() => { hold = false; c.ask(); })); }; return c;
+    c.start = () => { hold = true; ro.observe(host); io.observe(host); fit(); setTimeout(() => c.warm().then(() => { hold = false; c.ask(); })); }; return c;
   }
   function close() { if (cur) cur.end(); }
 
