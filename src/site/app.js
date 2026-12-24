@@ -295,12 +295,14 @@ const TABS = [['learn', /^(learn|basics-|level)/], ['traps', /^trap/], ['masters
 function tab(h) { const t = TABS.find(x => x[1].test(h || 'home'))[0]; document.querySelectorAll('[data-tab]').forEach(a => { const on = a.dataset.tab === t, i = a.querySelector('img'); on ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); i.src = PIECES[(on ? 'b' : 'w') + i.dataset.p[1]]; }); }
 // The Back button at the top: to the page you came from, or else to the section this page belongs to.
 const trail = [], goback = document.getElementById('goback'), asking = () => !!document.querySelector('.ask') && !!save.group;
+// Noted as soon as the address changes, so that going fast through pages leaves no gap in the way back.
+function mark(h) { const k = h || 'home'; if (trail[trail.length - 1] === k) return; if (trail[trail.length - 2] === k) trail.pop(); else trail.push(k); if (trail.length > 40) trail.shift(); }
 function showBack() { const h = location.hash.slice(1); goback.hidden = !save.group || (!h || h === 'home') && !asking(); }
 goback.onclick = () => { const h = location.hash.slice(1) || 'home', t = TABS.find(x => x[1].test(h))[0]; if (asking()) return route(); if (trail[trail.length - 1] !== h && trail.length) return void (location.hash = trail[trail.length - 1]); location.hash = trail[trail.length - 2] || (h === t ? 'home' : t); };
-function route() { const h = location.hash.slice(1); { const k = h || 'home'; if (trail[trail.length - 2] === k) trail.pop(); else if (trail[trail.length - 1] !== k) trail.push(k); if (trail.length > 40) trail.shift(); } tab(h); const l = byId(h); Play.stop(); Table.stop(); cur = null; APP.busy = null; lastLen = 0; if (l) Tome.go(+l.id.slice(5) * 2 + 1); l ? open(l, APP.fresh === l.id ? 0 : save.at[l.id] || 0) : Pages.go(h) || home(); if (l) APP.fresh = ''; showBack(); window.scrollTo(0, 0); }
+function route() { const h = location.hash.slice(1); mark(h); tab(h); const l = byId(h); Play.stop(); Table.stop(); cur = null; APP.busy = null; lastLen = 0; if (l) Tome.go(+l.id.slice(5) * 2 + 1); l ? open(l, APP.fresh === l.id ? 0 : save.at[l.id] || 0) : Pages.go(h) || home(); if (l) APP.fresh = ''; showBack(); window.scrollTo(0, 0); }
 // Another tab: the files of a board slide over the page. Inside a tab: straight to the new page.
 let hops = 0, tabNow = '';
-addEventListener('hashchange', () => { const n = ++hops, h = location.hash.slice(1), t = TABS.find(x => x[1].test(h || 'home'))[0], run = () => { if (n === hops) route(); }; if (t === tabNow) return run(); tabNow = t; tab(h); Files.run(run); });
+addEventListener('hashchange', () => { const n = ++hops, h = location.hash.slice(1), t = TABS.find(x => x[1].test(h || 'home'))[0], run = () => { if (n === hops) route(); }; mark(h); if (t === tabNow) return run(); tabNow = t; tab(h); Files.run(run); });
 tabNow = TABS.find(x => x[1].test(location.hash.slice(1) || 'home'))[0];
 document.getElementById('brand').addEventListener('click', e => { if (location.hash === '#home' || !location.hash) { e.preventDefault(); home(); } });
 addEventListener('keydown', e => {
