@@ -1,6 +1,6 @@
 # Logical Chess
 
-An interactive chess learning site: beginner lessons, opening traps, 33 master games with every move explained, and games against Stockfish.
+An interactive chess learning site: beginner lessons, opening traps, 33 master games with every move explained after Irving Chernev’s “Logical Chess: Move by Move”, and games against Stockfish.
 
 The files in this folder are the finished site, ready for GitHub Pages. There is nothing to install.
 
