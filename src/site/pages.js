@@ -8,19 +8,25 @@ const Pages = (() => {
     const start = S.placed || (Object.keys(S.course).length ? 'basics-1' : ''), from = COURSE.findIndex(c => c.id === start); if (from >= 0) { const c = COURSE.slice(from).find(un); if (c) return [c.id, c.title, `Beginner course, lesson ${COURSE.indexOf(c) + 1}`]; const t = TRAPS.find(un); if (t) return [t.id, t.title, 'Opening trap']; }
     const g = LESSONS.find(l => !APP.cardOn(l.id)); if (g && start) return [g.id, g.title, 'Master game']; if (start) return ['blunder', 'Spot the blunder', 'Beat your best score']; return null;
   }
-  const LEVELS = [['new', 'I’m new, or below 400', 'Start with how the pieces move, step by step.', 'basics-1', 'easy', 'learn', 'wp'], ['mid', 'Between 400 and 1000', 'Opening traps and master games, with three moves to choose from.', 'game-1', 'easy', 'masters', 'wn'], ['top', 'Above 1000', 'Master games where you find the moves yourself.', 'game-1', 'own', 'masters', 'wq']];
+  // name, title, text, first lesson, help, page, piece, short title
+  const LEVELS = [['new', 'I’m new, or below 400', 'Start with how the pieces move, step by step.', 'basics-1', 'easy', 'learn', 'wp', 'New, or below 400'], ['mid', 'Between 400 and 1000', 'Opening traps and master games, with three moves to choose from.', 'game-1', 'easy', 'masters', 'wn', '400 to 1000'], ['top', 'Above 1000', 'Master games where you find the moves yourself.', 'game-1', 'own', 'masters', 'wq', 'Above 1000']];
   function welcome() {
     const { app } = APP;
     app.innerHTML = `<div class="hero ask"><div class="in"><h1>What is your chess level?</h1><p>We’ll open the right place for you. You can change this at any time.</p><div class="levels">${LEVELS.map(l => `<button id="g-${l[0]}" data-g="${l[0]}"><img src="${PIECES[l[6]]}" alt=""><b>${l[1]}</b><span>${l[2]}</span></button>`).join('')}</div><div class="row"><button class="ghost" id="g-test">I’m not sure. Test me with five positions</button></div></div></div>`;
-    app.querySelectorAll('[data-g]').forEach(b => b.onclick = () => { const l = LEVELS.find(x => x[0] === b.dataset.g); Object.assign(APP.save, { group: l[0], placed: l[3], level: l[4] }); APP.store(); location.hash = l[5]; });
+    pick();
+  }
+  function pick() {
+    APP.app.querySelectorAll('[data-g]').forEach(b => b.onclick = () => { const l = LEVELS.find(x => x[0] === b.dataset.g); Object.assign(APP.save, { group: l[0], placed: l[3], level: l[4] }); APP.store(); location.hash = l[5]; });
     APP.on('g-test', () => { location.hash = 'level'; });
   }
   const wrap = (dark, body) => dark ? `<div class="hero"><div class="in">${body}</div></div>` : `<div class="low"><div class="in">${body}</div></div>`;
   const PAGE = {
     home() {
       const { esc, save: S } = APP, nx = nextUp() || ['basics-1', 'How the pieces move', 'Beginner course'], g = LEVELS.find(l => l[0] === S.group);
-      return `<div class="salon"><div class="words"><h1 aria-label="Logical Chess"><span>Log<span class="pawn"></span>cal</span> <span>Chess</span></h1><p>Carlsen against Nakamura, a real game from 18 December 2022. Move a piece for either player, or drag to walk around the table.</p><button class="go" id="go-on" data-go="${nx[0]}">${S.days.all ? 'Keep going' : 'Start here'}<small>${esc(nx[1])}</small></button></div>${Table.html()}</div>
-      <div class="colophon"><div class="in"><p>Your level: ${g ? g[1].replace('I’m new, or below', 'new, or below') : 'not set'}. <button class="plain" id="relevel">Change my level</button></p></div></div>`;
+      // Until a level is chosen, the question stands under the players' table.
+      const start = g ? `<button class="go" id="go-on" data-go="${nx[0]}">${S.days.all ? 'Keep going' : 'Start here'}<small>${esc(nx[1])}</small></button>` : `<div class="which"><h2>What is your chess level?</h2><div>${LEVELS.map(l => `<button id="g-${l[0]}" data-g="${l[0]}">${l[7]}</button>`).join('')}</div><button class="plain" id="g-test">I’m not sure. Test me</button></div>`;
+      return `<div class="salon"><div class="words"><h1 aria-label="Logical Chess"><span>Log<span class="pawn"></span>cal</span> <span>Chess</span></h1><p>Carlsen against Nakamura, a real game from 18 December 2022. Move a piece for either player, or drag to walk around the table.</p>${start}</div>${Table.html()}</div>
+      <div class="colophon"${g ? '' : ' hidden'}><div class="in"><p>Your level: ${g ? g[1].replace('I’m new, or below', 'new, or below') : 'not set'}. <button class="plain" id="relevel">Change my level</button></p></div></div>`;
     },
     learn: () => Scenes.knight(),
     traps: () => Scenes.web(),
@@ -52,7 +58,7 @@ const Pages = (() => {
     return `<div class="rank"><img src="${PIECES['w' + R[i][2]]}" alt=""><div><h3>${R[i][0]}</h3><div class="meter"><i style="width:${pct}%"></i></div><p>${up ? `${up[1] - n} points to ${up[0]}` : 'The highest rank'}</p>${S.days.all ? `<p>${st > 1 ? `${st} days played in this streak. ` : 'Your streak has started. '}Up to two days off never break it.</p>` : ''}</div></div>`;
   }
   function page(name) {
-    const { app } = APP; app.innerHTML = PAGE[name]();
+    const { app } = APP; app.innerHTML = PAGE[name](); pick();
     app.querySelectorAll('[data-i]').forEach(e => { const l = LESSONS[e.dataset.i]; mini(e, l.side, APP.gameAt(l, l.cover), ...l.coverMarks); });
     const near = new IntersectionObserver(L => L.forEach(x => { if (!x.isIntersecting) return; near.unobserve(x.target); const b = BOOK[x.target.dataset.m - 1]; mini(x.target, b.side, APP.gameAt(b, MASTER['game-' + b.n][0]), '', ''); }), { rootMargin: '500px' }); app.querySelectorAll('[data-m]').forEach(e => near.observe(e));
     app.querySelectorAll('[data-t]').forEach(e => { const t = TRAPS[e.dataset.t]; mini(e, t.b ? 'b' : 'w', lineGame(t.card[0]), t.card[1], t.card[2]); });
@@ -62,7 +68,7 @@ const Pages = (() => {
     APP.on('practise', () => { const q = APP.missed(); if (q.length) APP.practise(q); }); APP.on('relevel', () => { Table.stop(); welcome(); APP.showBack(); window.scrollTo(0, 0); });
     return true;
   }
-  const home = () => APP.save.group ? page('home') : welcome();
+  const home = () => page('home');
 
   /* notebook: the key positions of one game with your ideas, on the page and as a file */
   function svg(g, side, a, q) {

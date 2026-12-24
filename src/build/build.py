@@ -19,7 +19,8 @@ for f in ['three.js', 'ideas.js']:
     if js.count(f"s.src = '{f}'") != 1: sys.exit(f'no single place loads {f}')
     js = js.replace(f"s.src = '{f}'", f"s.src = '{tag(f)}'")
 V = {'site.js': wr('site.js', esbuild(js, 'js'))}
-for f in ['stockfish.js', 'stockfish-license.txt']: shutil.copy(f'{src}/{f}', f'{out}/{f}')
+pics = sorted(f for f in os.listdir(src) if f.endswith('.webp'))  # still pictures for browsers without 3D
+for f in ['stockfish.js', 'stockfish-license.txt'] + pics: shutil.copy(f'{src}/{f}', f'{out}/{f}')
 css = rd('style.css')
 gf = re.search(r'<link rel="stylesheet" href="https://fonts[^>]+>\n', html).group(0)
 if fonts:
@@ -37,7 +38,7 @@ html = re.sub(r'(<script src="[^"]+"></script>\n?)+', '', html).replace('href="s
 # The script is asked for early but runs after the page is read. The 3D part comes after it, so the words appear first.
 html = html.replace('</head>', f'<script defer src="site.js?v={V["site.js"]}"></script>\n</head>')
 if fonts:
-    files = ['./', f'style.css?v={V["style.css"]}', f'site.js?v={V["site.js"]}', tag('three.js'), tag('ideas.js'), 'stockfish.js'] + sorted('fonts/' + f for f in os.listdir(f'{out}/fonts'))
+    files = ['./', f'style.css?v={V["style.css"]}', f'site.js?v={V["site.js"]}', tag('three.js'), tag('ideas.js'), 'stockfish.js'] + [f for f in pics if f.startswith('players')] + sorted('fonts/' + f for f in os.listdir(f'{out}/fonts'))
     ver = hashlib.sha256(''.join(open(f'{out}/{f}', 'rb').read().hex() for f in ['style.css', 'site.js', 'three.js', 'ideas.js', 'stockfish.js']).encode()).hexdigest()[:10]
     wr('sw.js', '''// Keeps a copy of the site in the browser, so it opens at once and works without internet.
 const NAME = 'logical-chess-%s', FILES = %r;

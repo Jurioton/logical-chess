@@ -6,7 +6,7 @@ const Stage = (() => {
   const load = () => loading = loading || new Promise((ok, no) => { if (window.THREE) return ok(); const s = document.createElement('script'); s.src = 'three.js'; s.onload = ok; s.onerror = no; document.head.append(s); });
   const ease = u => u < .5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2, clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), mix = (a, b, u) => a + (b - a) * u;
   function renderer() {
-    if (R) return R; const T = THREE; cv = document.createElement('canvas'); cv.className = 'stage3d'; R = new T.WebGLRenderer({ canvas: cv, antialias: true, alpha: true, powerPreference: 'high-performance' });
+    if (R) return R; const T = THREE; cv = document.createElement('canvas'); cv.className = 'stage3d'; try { R = new T.WebGLRenderer({ canvas: cv, antialias: true, alpha: true, powerPreference: 'high-performance' }); } catch { cv = document.createElement('canvas'); cv.className = 'stage3d'; R = new T.WebGLRenderer({ canvas: cv, antialias: false, alpha: true }); } // a weak phone may only give the plain kind
     R.debug.checkShaderErrors = false; R.shadowMap.enabled = true; R.shadowMap.type = T.PCFSoftShadowMap; R.shadowMap.autoUpdate = false; R.toneMapping = T.ACESFilmicToneMapping; R.toneMappingExposure = 1.15;
     cv.addEventListener('webglcontextlost', e => { e.preventDefault(); const c = cur; close(); R = null; if (c && c.lost) c.lost(); }); return R;
   }
@@ -41,6 +41,13 @@ const Stage = (() => {
     c.start = () => { hold = true; ro.observe(host); io.observe(host); fit(); setTimeout(() => c.warm().then(() => { hold = false; c.ask(); })); }; return c;
   }
   function close() { if (cur) cur.end(); }
+  // Phones take the graphics away when they need memory or when the browser goes to the background.
+  // The scene is then built again, and only after three failures in a minute does the page show its still picture.
+  let falls = [];
+  const again = (host, mount, flat) => () => {
+    if (!host.isConnected) return; const now = Date.now(); falls = falls.filter(t => now - t < 6e4); falls.push(now); if (falls.length > 2) return flat();
+    const go = () => { if (!host.isConnected) return; document.hidden ? document.addEventListener('visibilitychange', go, { once: true }) : setTimeout(() => { if (host.isConnected) mount(); }, 400); }; go();
+  };
 
   /* ---------- making things ---------- */
   // Many small shapes become one mesh: [geometry, colour] pairs, already in place.
@@ -179,5 +186,5 @@ const Stage = (() => {
     return { mesh: o, puff(x, y, z, k, v, w = .5) { for (let j = 0; j < k; j++) { const a = Math.random() * 6.3, s = v * (.3 + Math.random()), q = i++ % n; D[q] = { x: Math.cos(a) * s, y: v * Math.random() * .7, z: Math.sin(a) * s, t: 1.4 + Math.random() * 2.2 }; P[q * 3] = x + (Math.random() - .5) * w; P[q * 3 + 1] = y; P[q * 3 + 2] = z + (Math.random() - .5) * w; } },
       tick(dt) { let live = false; for (let q = 0; q < n; q++) { const d = D[q]; if (!d || d.t <= 0) continue; live = true; d.t -= dt; const f = Math.exp(-dt * 2.2); d.x *= f; d.z *= f; d.y = d.y * f - dt * .05; P[q * 3] += d.x * dt; P[q * 3 + 1] = Math.max(.01, P[q * 3 + 1] + d.y * dt); P[q * 3 + 2] += d.z * dt; if (d.t <= 0) P[q * 3 + 1] = -99; } if (live) g.attributes.position.needsUpdate = true; return live; } };
   }
-  return { open, close, merge, tex, wood, streaks, rng, lamp, piece, figure, dust, LOOKS, still, ease, clamp, mix, get quality() { return quality; }, get opening() { return opening; } };
+  return { open, close, again, merge, tex, wood, streaks, rng, lamp, piece, figure, dust, LOOKS, still, ease, clamp, mix, get quality() { return quality; }, get opening() { return opening; } };
 })();
