@@ -108,7 +108,9 @@ let cur = null, board = null;
 const home = () => { cur = null; APP.busy = null; Pages.home(); };
 
 /* ---------- lesson frame ---------- */
-function frame(l) { stage(l.side, l.side === 'w' ? l.black : l.white, (l.side === 'w' ? l.white : l.black) + ' (you)'); }
+function frame(l, side = l.side) { stage(side, side === 'w' ? l.black : l.white, (side === 'w' ? l.white : l.black) + ' (you)'); }
+// The learner always sits at the bottom. Some test positions are for the other side, so the board turns when it has to.
+const sit = side => { if (board.side !== side) frame(cur.l, side); };
 function stage(side, top, low) {
   app.innerHTML = `<div class="lesson"><div class="stage"><div class="fix"><div class="name"><span>${top}</span><span id="moved"></span></div><div id="bd"></div>
   <div class="name"><span>${low}</span><span id="turn"></span></div><div class="key"><span style="--c:#d9a02c">Idea</span><span style="--c:#cf4a34">Attack or danger</span><span style="--c:#6d9cbd">Protects or blocks</span></div></div></div>
@@ -135,7 +137,7 @@ function open(l, ply) { cur = { l, ply: Math.min(ply, total(l)), mode: 'read' };
 function setAt(n) { if (!cur.queue) { played(); save.at[cur.l.id] = Math.max(n, 0); store(); } }
 
 function read() {
-  const l = cur.l, n = cur.ply; cur.mode = 'read';
+  const l = cur.l, n = cur.ply; cur.mode = 'read'; sit(l.side);
   const g = gameAt(l, n), N = l.notes[n], S = l.stops[n], end = n === total(l);
   draw(g, N ? { arrows: N[1], squares: N[2] } : {});
   if (!n) panel(top() + `<h2>${esc(l.title)}</h2><p class="say">${esc(l.idea)}</p><p class="quiet">${l.opening}. ${l.white} plays White and ${l.black} plays Black. You play ${l.side === 'w' ? 'White' : 'Black'}. At ${stopsOf(l).length} moments you choose the move and say why.</p><div class="row"><button class="go" id="next">Start</button></div>`);
@@ -259,7 +261,7 @@ function finish() {
   i < 0 ? results() : test(i, 0);
 }
 function test(i, tries, note = '') {
-  const l = cur.l, T = l.tests[i], g = gameAt(l, T.from, T.line); cur.mode = 'test'; cur.stop = 0;
+  const l = cur.l, T = l.tests[i], g = gameAt(l, T.from, T.line); cur.mode = 'test'; cur.stop = 0; sit(T.side);
   const go = san => {
     if (T.a.includes(san)) {
       save.tests[l.id + ':' + i] = cur.gave ? 0 : tries ? 5 : 10; played(); store(); Sound.play('good'); g.move(san); draw(g, { arrows: T.ar.split(' ').filter(a => g.get(a.slice(0, 2))).join(' ') });
@@ -273,7 +275,7 @@ function test(i, tries, note = '') {
   on('give', () => { cur.gave = true; go(T.a[0]); });
 }
 function results() {
-  const l = cur.l, M = l.moves.split(' '); cur.mode = 'end'; draw(gameAt(l, total(l)), {});
+  const l = cur.l, M = l.moves.split(' '); cur.mode = 'end'; sit(l.side); draw(gameAt(l, total(l)), {});
   panel(top() + `<h2>You earned ${ptsOf(l)} of ${maxOf(l)} points</h2><p class="say">${esc(l.recap)}</p>
   <p class="tip">You earned the idea card “${esc(l.title)}”. ${save.master[l.id] ? 'It is gold, because you beat the master too.' : 'Beat the master to turn it gold.'}</p>
   <div class="row"><button class="go" id="beat">Beat the master</button><button id="book">Open my notebook</button></div>
