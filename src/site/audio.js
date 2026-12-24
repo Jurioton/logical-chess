@@ -20,7 +20,7 @@ const Sound = (() => {
     check: () => { knock(1100, .07, 1.6); note(660, .03, .25, .12, 'triangle'); },
     page: () => { for (let i = 0; i < 7; i++) knock(2300 + i * 260 + Math.random() * 300, .16, .22 + i * .03, i * .055); knock(320, .12, .5, .5); },
     thud: () => { knock(90, .34, 6); knock(180, .2, 3); knock(520, .1, .8, .01); },
-    burn: () => { for (let i = 0; i < 26; i++) knock(1400 + Math.random() * 3600, .03, .3 + Math.random() * .5, Math.random() * .7); knock(500, .7, .5); },
+    slide: () => { for (let i = 0; i < 8; i++) knock(900 + i * 60, .09, .3, i * .02); knock(300, .1, .8, .24); },
     crawl: () => { for (let i = 0; i < 12; i++) knock(2600 + i % 2 * 700, .02, .35, i * .055); },
     roar: () => { knock(60, 1.1, 9); knock(110, .9, 5, .08); [55, 58, 82].forEach(f => note(f, 0, 1.1, .16, 'sawtooth')); },
     good: () => { note(523, 0, .3, .16); note(784, .1, .45, .16); }, bad: () => { note(220, 0, .28, .14, 'triangle'); note(185, .12, .36, .12, 'triangle'); },

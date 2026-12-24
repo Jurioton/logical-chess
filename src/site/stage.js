@@ -1,4 +1,4 @@
-// One light 3D engine shared by the home table, the book and the monster. A single renderer is moved between pages,
+// One light 3D engine shared by the home table, the book and the serpent. A single renderer is moved between pages,
 // scenes are thrown away on leaving, and nothing is drawn unless something moves.
 const Stage = (() => {
   let R = null, cv = null, loading = null, cur = null, quality = 1, opening = false;
